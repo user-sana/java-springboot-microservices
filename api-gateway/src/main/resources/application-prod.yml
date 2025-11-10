@@ -1,0 +1,43 @@
+server:
+  port: 4004
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        #restclient http:localhost:4004/auth/login
+        #apigateway http://auth-service:4005/login
+        - id: auth-service-route
+          uri: http://host.docker.internal:4005
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
+        #restclient :http://localhost:4004/api/aptients
+        #apigateway:http://patient-service:4000/patients
+        - id: patient-service-route #Just the name of the route.
+          uri: http://host.docker.internal:4000 #Send the request to the patient-service container on port 4000
+          predicates:
+            - Path=/api/patients/** #If the URL starts with /api/patients, forward it to pat
+          filters:
+            - StripPrefix=1 #remove api send proper url or request coming from client to patientservice
+            - JwtValidation
+
+
+        #restclient:https://localhost:4004/api-docs/patients
+        #apigateway:http://patient-service:4000/v3/api/docs
+
+        - id: api-docs-patients-route
+          uri: http://host.docker.internal:4000
+          predicates:
+            - Path=/api-docs/patients
+          filters:
+            - RewritePath=/api-docs/patients,/v3/api-docs
+
+
+        - id: api-docs-auth-route
+          uri: http://host.docker.internal:4005
+          predicates:
+            - Path=/api-docs/auth
+          filters:
+            - RewritePath=/api-docs/auth,/v3/api-docs
